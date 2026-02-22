@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1117">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>KOC Union — نظام إدارة الوثائق الذكي</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <div id="loginScreen" class="login-screen" style="display:none">
+    <div class="login-box">
+      <h2>تسجيل الدخول</h2>
+      <p class="login-hint">نظام إدارة الوثائق — أدخل اسم المستخدم وكلمة المرور</p>
+      <form id="loginForm">
+        <input type="text" id="loginUsername" placeholder="اسم المستخدم" autocomplete="username" required>
+        <input type="password" id="loginPassword" placeholder="كلمة المرور" autocomplete="current-password" required>
+        <button type="submit" class="btn btn-primary" id="loginSubmit">دخول</button>
+      </form>
+      <p id="loginError" class="login-error" style="display:none"></p>
+      <p class="login-default">الافتراضي: admin / admin — غيّر كلمة المرور من الإعدادات بعد أول دخول</p>
+    </div>
+  </div>
+  <div id="appContent" class="app-professional">
+    <header class="app-header">
+      <div class="header-brand">
+        <img src="/assets/images/logo.jpg" alt="KOC Union" class="header-logo">
+        <div class="brand-text">
+          <h1>KOC Union</h1>
+          <span class="brand-sub">نظام إدارة الوثائق — AI · ML · بحث ذكي</span>
+        </div>
+      </div>
+      <nav class="header-nav">
+        <a class="nav-item active" data-tab="dashboard">لوحة التحكم</a>
+        <a class="nav-item" data-tab="documents">الوثائق</a>
+        <a class="nav-item" data-tab="chat">محادثة AI</a>
+        <a class="nav-item" data-tab="suggestions">اقتراحات AI</a>
+        <a class="nav-item" data-tab="clusters">مجموعات المواضيع</a>
+        <a class="nav-item" data-tab="graph">التسلسل</a>
+        <a class="nav-item" data-tab="timeline">الجدول الزمني</a>
+        <a class="nav-item" data-tab="ai-settings">إعدادات</a>
+      </nav>
+      <div class="header-actions">
+        <span id="headerUsername" class="header-username"></span>
+        <div id="processingIndicator" class="processing-indicator" style="display:none" title="انقر لعرض التفاصيل">
+          <span class="processing-dot"></span>
+          <span id="processingIndicatorText">جاري المعالجة...</span>
+        </div>
+        <div class="dropdown">
+          <button class="btn btn-ghost" id="btnActions">إجراءات ▼</button>
+          <div class="dropdown-menu">
+            <a class="dropdown-item dropdown-primary" href="#" id="actionCollection">معالجة المجموعة</a>
+            <a class="dropdown-item dropdown-primary" href="#" id="actionUpload">رفع PDF</a>
+            <span class="dropdown-separator"></span>
+            <a class="dropdown-item" href="#" id="actionExportText">تصدير نص</a>
+            <a class="dropdown-item" href="#" id="actionExportCsv">تصدير CSV</a>
+            <a class="dropdown-item" href="#" id="actionExportWord">تصدير Word</a>
+            <a class="dropdown-item" href="#" id="actionExportExcel">تصدير Excel</a>
+            <span class="dropdown-separator"></span>
+            <a class="dropdown-item admin-only" href="#" id="actionClearExtraction" style="display:none">مسح بيانات الاستخراج من القاعدة</a>
+            <a class="dropdown-item admin-only" href="#" id="actionClearAllData" style="display:none">مسح كل البيانات وإعادة الاستخراج من الصفر</a>
+            <a class="dropdown-item admin-only" href="#" id="actionBackup" style="display:none">نسخة احتياطية</a>
+            <a class="dropdown-item admin-only" href="#" id="actionRestore" style="display:none">استعادة</a>
+            <a class="dropdown-item admin-only" href="#" id="actionLog" style="display:none">سجل الإجراءات</a>
+            <a class="dropdown-item" href="#" id="actionAddDocsHelp">كيفية إضافة مستندات</a>
+            <a class="dropdown-item" href="#" id="actionProfile">الملف الشخصي</a>
+            <a class="dropdown-item" href="#" id="actionMembers" style="display:none">إدارة الأعضاء</a>
+          </div>
+        </div>
+        <div class="ai-status-wrapper" title="حالة الذكاء الاصطناعي">
+          <span class="status-badge" id="aiStatus">—</span>
+          <div class="ai-help" id="aiHelp">جاري التحقق...</div>
+        </div>
+        <button class="btn-icon" id="btnMode" title="وضع داكن / فاتح" aria-label="تبديل الوضع">🌙</button>
+        <div class="theme-dropdown-wrap">
+          <button class="btn-icon" id="btnTheme" title="المظهر (الثيم)">◐</button>
+          <div id="themeDropdown" class="theme-dropdown">
+            <button type="button" class="theme-opt" data-theme="classic">Classic</button>
+            <button type="button" class="theme-opt" data-theme="glass">Glass</button>
+            <button type="button" class="theme-opt" data-theme="minimalism">Minimalism</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="adminPasswordWarning" class="admin-password-warning" style="display:none">
+      <span>يُنصح بتغيير كلمة مرور الحساب الافتراضي (admin) من الإعدادات لأسباب أمنية.</span>
+      <button type="button" class="btn btn-ghost btn-small" id="adminPasswordWarningDismiss">إغلاق</button>
+    </div>
+
+    <div class="search-bar" id="searchBar">
+      <div class="search-wrapper">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="searchInput" placeholder="بحث في الوثائق..." autocomplete="off">
+      </div>
+      <div class="search-filters">
+        <label class="search-toggle"><input type="checkbox" id="filterSemantic" title="بحث دلالي (أوسع)"> بحث دلالي</label>
+        <select id="filterType"><option value="">النوع</option><option value="memo">مذكرة</option><option value="meeting">اجتماع</option><option value="report">تقرير</option></select>
+        <input type="text" id="filterSubject" placeholder="الموضوع">
+        <input type="date" id="filterDateFrom" placeholder="من" title="من تاريخ">
+        <input type="date" id="filterDateTo" placeholder="إلى" title="إلى تاريخ">
+        <select id="filterSort"><option value="date">بالتاريخ</option><option value="doc_number">برقم الوثيقة</option><option value="filename">بالاسم</option><option value="subject">الموضوع</option><option value="id">الترتيب</option></select>
+      </div>
+    </div>
+
+    <main class="app-main">
+      <aside class="app-sidebar">
+        <section class="sidebar-section">
+          <h3>المواضيع</h3>
+          <button class="btn btn-text btn-small" id="btnAllSubjects" title="إظهار الكل">الكل</button>
+          <ul id="subjectList" class="subject-list"></ul>
+          <button class="btn btn-text btn-small" id="btnAddSubject">+ إضافة موضوع</button>
+        </section>
+        <section class="sidebar-section">
+          <h3>الإحصائيات</h3>
+          <div class="stats-mini">
+            <div class="stat-mini"><span id="statTotal">0</span> ملف</div>
+            <div class="stat-mini"><span id="statItems">0</span> مراسلة</div>
+            <div class="stat-mini"><span id="statLinks">0</span> ترتيب</div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="app-content">
+        <div id="dashboardView" class="view active">
+          <div id="onboardingCard" class="onboarding-card" style="display:none">
+            <h3>ابدأ هنا</h3>
+            <p>لا توجد وثائق بعد. اتبع الخطوات:</p>
+            <ol class="onboarding-steps">
+              <li>ضع ملفات PDF في مجلد الوثائق (انظر الإعدادات للمسار)</li>
+              <li><button class="btn btn-primary btn-small" id="btnOnboardingProcess">معالجة المجموعة</button> — استيراد وتحليل الوثائق</li>
+              <li>انتظر انتهاء المعالجة، ثم استخدم البحث والمحادثة AI</li>
+            </ol>
+            <p class="onboarding-hint">أو <a href="#" id="onboardingUpload">رفع PDF</a> من الواجهة</p>
+          </div>
+          <div id="aiActivateCard" class="ai-activate-card" style="display:none">
+            <h3>تفعيل الذكاء الاصطناعي</h3>
+            <p>AI غير متاح. أضف مفتاح Gemini من الإعدادات:</p>
+            <ol class="ai-activate-steps">
+              <li>من القائمة: <strong>إجراءات → الملف الشخصي → إعدادات</strong></li>
+              <li>أضف <strong>مفتاح Gemini</strong> من <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com</a></li>
+            </ol>
+            <p id="aiActivateResult" class="ai-activate-result"></p>
+          </div>
+          <div class="dashboard-grid" id="dashboardKpiGrid">
+            <div class="kpi-card kpi-card--clickable" data-kpi="total" title="انقر لعرض قائمة الوثائق">
+              <span class="kpi-value" id="kpiTotal">0</span>
+              <span class="kpi-label">إجمالي الملفات</span>
+              <span class="kpi-hint">ملفات PDF المستوردة في النظام</span>
+            </div>
+            <div class="kpi-card kpi-card--clickable" data-kpi="items" title="انقر لعرض المراسلات">
+              <span class="kpi-value" id="kpiItems">0</span>
+              <span class="kpi-label">المراسلات</span>
+              <span class="kpi-hint">الفقرات والمراسلات المستخرجة من الوثائق</span>
+            </div>
+            <div class="kpi-card kpi-card--clickable" data-kpi="links" title="انقر لعرض الروابط والتسلسل">
+              <span class="kpi-value" id="kpiLinks">0</span>
+              <span class="kpi-label">روابط المواضيع</span>
+              <span class="kpi-hint">ربط وثائق ذات موضوع مشترك — انقر لعرض التسلسل</span>
+            </div>
+            <div class="kpi-card kpi-card--clickable" data-kpi="memo" title="انقر لعرض المذكرات">
+              <span class="kpi-value" id="kpiMemos">0</span>
+              <span class="kpi-label">مذكرات</span>
+              <span class="kpi-hint">وثائق مصنفة كمذكرات داخلية</span>
+            </div>
+            <div class="kpi-card kpi-card--clickable" data-kpi="meeting" title="انقر لعرض الاجتماعات">
+              <span class="kpi-value" id="kpiMeetings">0</span>
+              <span class="kpi-label">اجتماعات</span>
+              <span class="kpi-hint">محاضر وجداول اجتماعات</span>
+            </div>
+            <div class="kpi-card kpi-card--clickable" data-kpi="report" title="انقر لعرض التقارير">
+              <span class="kpi-value" id="kpiReports">0</span>
+              <span class="kpi-label">تقارير</span>
+              <span class="kpi-hint">تقارير ودراسات</span>
+            </div>
+          </div>
+          <div class="section corpus-summary-section">
+            <h2>ملخص المحتوى</h2>
+            <div id="corpusSummary" class="corpus-summary"></div>
+          </div>
+          <div class="section">
+            <h2>آخر الوثائق</h2>
+            <div id="recentDocs" class="recent-grid"></div>
+          </div>
+        </div>
+
+        <div id="chatView" class="view">
+          <div class="chat-container">
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-wrap">
+              <input type="text" id="chatInput" placeholder="اسأل عن محتوى الوثائق..." autocomplete="off">
+              <button class="btn btn-primary" id="chatSend">إرسال</button>
+              <button class="btn btn-ghost btn-small" id="chatClearBtn" style="display:none" title="مسح سجل المحادثة">مسح المحادثة</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="documentsView" class="view">
+          <div class="toolbar-inline">
+            <span id="resultsSummary" class="results-count"></span>
+            <div id="bulkActions" class="bulk-actions" style="display:none">
+              <button class="btn btn-ghost btn-small" id="btnBulkSubject">تعديل الموضوع</button>
+              <button class="btn btn-ghost btn-small" id="btnBulkType">تعديل النوع</button>
+              <button class="btn btn-ghost btn-small" id="btnBulkDelete">حذف مؤقت</button>
+              <button class="btn btn-ghost btn-small" id="btnBulkClear">إلغاء التحديد</button>
+            </div>
+            <div class="view-toggle">
+              <button class="btn btn-ghost btn-small active" id="btnViewTable" title="عرض جدول">≡</button>
+              <button class="btn btn-ghost btn-small" id="btnViewCards" title="عرض بطاقات">▦</button>
+            </div>
+          </div>
+          <p id="docListSummary" class="doc-list-summary" style="margin:0.5em 0;font-size:0.9em;color:var(--text-muted)"></p>
+          <div id="docCardsView" class="doc-cards-grid" style="display:none"></div>
+          <div id="docTableView" class="data-table-wrapper">
+            <table class="data-table">
+            <thead>
+                <tr><th><input type="checkbox" id="selectAllDocs" title="تحديد الكل"></th><th>#</th><th>التاريخ</th><th>الموضوع</th><th>النوع</th><th>التفاصيل</th><th>الملف</th><th></th></tr>
+            </thead>
+              <tbody id="resultsBody"></tbody>
+            </table>
+          </div>
+          <div id="loading" class="loading-state">جاري التحميل...</div>
+          <div id="empty" class="empty-state">لا توجد وثائق. اضغط "معالجة المجموعة" من القائمة.</div>
+        </div>
+
+        <div id="suggestionsView" class="view">
+          <div class="section">
+            <h2>اقتراحات ربط المواضيع</h2>
+            <p class="section-desc">يقترح الذكاء الاصطناعي ربط وثائق متشابهة بالموضوع. راجع الاقتراحات ثم اعتمد ما يناسبك.</p>
+            <div class="suggestions-toolbar">
+              <button class="btn btn-primary" id="btnGenerateSuggestions">إنشاء اقتراحات</button>
+              <button class="btn btn-ghost" id="btnSelectAllSuggestions">تحديد الكل</button>
+              <button class="btn btn-ghost" id="btnApplySuggestions" disabled>اعتماد المحدد</button>
+            </div>
+            <div id="suggestionsList" class="suggestions-list"></div>
+            <div id="suggestionsEmpty" class="empty-state">اضغط "إنشاء اقتراحات" لتحليل الوثائق واقتراح الربط بينها. تأكد من معالجة المجموعة أولاً وإضافة مفتاح Gemini من الإعدادات.</div>
+          </div>
+        </div>
+
+        <div id="ai-settingsView" class="view">
+          <div class="section ai-settings-page">
+            <h2>إعدادات الذكاء الاصطناعي</h2>
+            <p class="section-desc">التحقق من الاتصال وتجميع الإعدادات في مكان واحد</p>
+            <div class="ai-settings-grid">
+              <div class="ai-settings-card">
+                <h3>حالة الاتصال</h3>
+                <div id="aiSettingsStatus" class="ai-settings-status">—</div>
+                <button id="aiSettingsTest" class="btn btn-primary">اختبار الحالي</button>
+                <div class="ai-test-providers">
+                  <span class="ai-test-label">اختبار الاتصال:</span>
+                  <button class="btn btn-ghost btn-small" id="aiTestGemini" title="اختبار Gemini">اختبار Gemini</button>
+                </div>
+              </div>
+              <div class="ai-settings-card">
+                <h3>مزود AI (إجباري)</h3>
+                <p class="section-desc">النظام يستخدم Gemini (Google) فقط. أضف المفتاح من <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com</a></p>
+                <div class="settings-field" id="geminiKeyField"><label>مفتاح Gemini</label><input type="password" id="aiSettingGeminiKey" placeholder="من aistudio.google.com"></div>
+                <div class="settings-field"><label>نموذج Gemini</label>
+                  <select id="aiSettingGeminiModel">
+                    <option value="gemini-2.5-flash">Gemini 2.5 Flash (سريع، اقتصادي)</option>
+                    <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (أسرع، أرخص)</option>
+                    <option value="gemini-2.5-pro">Gemini 2.5 Pro (أقوى، تحليل معقد)</option>
+                    <option value="gemini-3-flash-preview">Gemini 3 Flash (معاينة)</option>
+                    <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (معاينة)</option>
+                  </select>
+                </div>
+                <button id="aiSettingsSave" class="btn btn-primary">حفظ</button>
+              </div>
+              <div class="ai-settings-card">
+                <h3>معلومات النظام</h3>
+                <div id="aiSettingsInfo" class="ai-settings-info">جاري التحميل...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="clustersView" class="view">
+          <div class="section">
+            <h2>مجموعات المواضيع (تعلم آلي)</h2>
+            <p class="section-desc">تجميع تلقائي للوثائق المتشابهة في المواضيع</p>
+            <div id="clustersList" class="clusters-grid"></div>
+          </div>
+        </div>
+
+        <div id="graphView" class="view">
+          <div class="graph-toolbar">
+            <h2>تسلسل الوثائق</h2>
+            <p class="section-desc">التسلسل والربط بناءً على المحتوى والتاريخ ورقم الوثيقة — وليس اسم الملف</p>
+            <div class="graph-options">
+              <label class="graph-toggle"><input type="radio" name="graphMode" value="full" checked> التسلسل الكامل</label>
+              <label class="graph-toggle"><input type="radio" name="graphMode" value="links"> الروابط فقط</label>
+            </div>
+          </div>
+          <div id="graphCanvas" class="graph-canvas"></div>
+          <div class="graph-legend" id="graphLegend">
+            <span class="legend-item"><span class="legend-dot sequence"></span> تسلسل</span>
+            <span class="legend-item"><span class="legend-dot topic"></span> موضوع</span>
+            <span class="legend-item"><span class="legend-dot references"></span> مراجع</span>
+            <span class="legend-hint" id="graphLegendHint">← أقدم إلى أحدث</span>
+          </div>
+        </div>
+
+        <div id="timelineView" class="view">
+          <div class="section">
+            <h2>الجدول الزمني</h2>
+            <div id="timelineList" class="timeline-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="detailModal" class="modal">
+    <div class="modal-dialog">
+      <button class="modal-close" id="modalClose">×</button>
+      <div id="detailBody"></div>
+    </div>
+  </div>
+
+  <div id="subjectModal" class="modal">
+    <div class="modal-dialog modal-sm">
+      <h3>إضافة موضوع</h3>
+      <input type="text" id="newSubjectName" placeholder="اسم الموضوع">
+      <div class="modal-footer">
+        <button id="subjectCancel" class="btn btn-ghost">إلغاء</button>
+        <button id="subjectSave" class="btn btn-primary">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="profileModal" class="modal">
+    <div class="modal-dialog modal-sm" style="min-width:360px">
+      <button class="modal-close" id="profileClose">×</button>
+      <h3>الملف الشخصي</h3>
+      <div class="settings-form">
+        <div class="settings-field"><label for="profileDisplayName">الاسم المعروض</label><input type="text" id="profileDisplayName" placeholder="الاسم المعروض"></div>
+        <p class="section-desc">يُعرض في رأس الصفحة بدلاً من اسم الدخول.</p>
+      </div>
+      <div class="modal-footer" style="flex-wrap:wrap;gap:0.5rem">
+        <button id="profileSave" class="btn btn-primary">حفظ</button>
+        <button type="button" id="profileSettings" class="btn btn-ghost" title="الإعدادات">إعدادات</button>
+        <button type="button" id="profileLogout" class="btn btn-ghost" title="تسجيل الخروج">خروج</button>
+      </div>
+    </div>
+  </div>
+  <div id="membersModal" class="modal">
+    <div class="modal-dialog modal-lg" style="min-width:480px">
+      <button class="modal-close" id="membersClose">×</button>
+      <h3>إدارة الأعضاء</h3>
+      <p class="section-desc">إضافة أعضاء جدد أو حذفهم (للمسؤول فقط).</p>
+      <div class="members-add">
+        <input type="text" id="memberUsername" placeholder="اسم المستخدم">
+        <input type="password" id="memberPassword" placeholder="كلمة المرور">
+        <button id="memberAddBtn" class="btn btn-primary">إضافة عضو</button>
+      </div>
+      <div id="membersList" class="members-list"></div>
+      <p id="membersError" class="login-error" style="display:none"></p>
+    </div>
+  </div>
+  <div id="settingsModal" class="modal">
+    <div class="modal-dialog modal-sm" style="min-width:360px">
+      <button class="modal-close" id="settingsClose">×</button>
+      <h3>الإعدادات</h3>
+      <p class="section-desc">التحكم من الواجهة — لا حاجة لتعديل الملفات</p>
+      <div class="settings-form">
+        <p class="section-desc">النظام يستخدم Gemini فقط. المفتاح من <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com</a></p>
+        <div class="settings-field" id="settingGeminiKeyField"><label for="settingGeminiKey">مفتاح Gemini</label><input type="password" id="settingGeminiKey" placeholder="من aistudio.google.com"></div>
+        <div class="settings-field"><label for="settingGeminiModel">نموذج Gemini</label>
+          <select id="settingGeminiModel">
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash (سريع، اقتصادي)</option>
+            <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (أسرع، أرخص)</option>
+            <option value="gemini-2.5-pro">Gemini 2.5 Pro (أقوى، تحليل معقد)</option>
+            <option value="gemini-3-flash-preview">Gemini 3 Flash (معاينة)</option>
+            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (معاينة)</option>
+          </select>
+        </div>
+      </div>
+      <div class="settings-field"><label>كلمة المرور</label><button type="button" class="btn btn-ghost btn-small" id="settingsChangePassword">تغيير كلمة المرور</button></div>
+      <div class="modal-footer">
+        <button id="settingsSave" class="btn btn-primary">حفظ</button>
+      </div>
+    </div>
+  </div>
+  <div id="changePasswordModal" class="modal">
+    <div class="modal-dialog modal-sm">
+      <button class="modal-close" id="changePasswordClose">×</button>
+      <h3>تغيير كلمة المرور</h3>
+      <input type="password" id="changePasswordCurrent" placeholder="كلمة المرور الحالية">
+      <input type="password" id="changePasswordNew" placeholder="كلمة المرور الجديدة">
+      <input type="password" id="changePasswordConfirm" placeholder="تأكيد كلمة المرور الجديدة">
+      <p id="changePasswordError" class="login-error" style="display:none"></p>
+      <div class="modal-footer">
+        <button id="changePasswordSubmit" class="btn btn-primary">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="actionLogModal" class="modal">
+    <div class="modal-dialog modal-lg">
+      <button class="modal-close" id="actionLogClose">×</button>
+      <h3>سجل الإجراءات</h3>
+      <div id="actionLogBody" class="action-log-body"></div>
+    </div>
+  </div>
+
+  <div id="uploadModal" class="modal">
+    <div class="modal-dialog modal-sm" style="min-width:380px">
+      <button class="modal-close" id="uploadClose">×</button>
+      <h3>رفع ملف PDF</h3>
+      <p class="section-desc">سيُحفظ الملف في مجلد المستندات. شغّل معالجة المجموعة لاستيراده.</p>
+      <input type="file" id="uploadFileInput" accept=".pdf" style="margin:1rem 0">
+      <div class="modal-footer">
+        <button id="uploadSubmit" class="btn btn-primary">رفع</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="addDocsModal" class="modal">
+    <div class="modal-dialog modal-sm" style="min-width:400px">
+      <button class="modal-close" id="addDocsClose">×</button>
+      <h3>كيفية إضافة مستندات جديدة</h3>
+      <ol class="add-docs-steps">
+        <li>ضع ملفات PDF في المجلد التالي على جهازك:</li>
+      </ol>
+      <p class="add-docs-folder" id="addDocsFolderPath">—</p>
+      <ol class="add-docs-steps" start="2">
+        <li>من القائمة: <strong>إجراءات → معالجة المجموعة</strong></li>
+        <li>انتظر انتهاء المعالجة — ستُستورد الوثائق تلقائياً</li>
+      </ol>
+      <p class="section-desc">لتغيير مجلد PDF: عدّل <code>pdf_folder</code> في ملف config.yaml ثم أعد تشغيل التطبيق.</p>
+    </div>
+  </div>
+
+  <div id="restoreModal" class="modal">
+    <div class="modal-dialog modal-sm">
+      <button class="modal-close" id="restoreClose">×</button>
+      <h3>استعادة من نسخة احتياطية</h3>
+      <p class="section-desc">اختر نسخة ثم أعد تشغيل التطبيق بعد الاستعادة.</p>
+      <div id="restoreList" class="restore-list"></div>
+      <div class="modal-footer">
+        <button id="restoreCancel" class="btn btn-ghost">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="progressModal" class="modal">
+    <div class="modal-dialog modal-progress">
+      <h3>جاري معالجة الوثائق</h3>
+      <p class="section-desc" style="margin-bottom:0.75rem;font-size:0.85rem">كل ملف 2–5 دقائق تقريباً. يمكنك تصغير النافذة والمتابعة في الخلفية — سيظهر مؤشر التقدّم في الأعلى.</p>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <p class="progress-stats" id="progressStats">0 / 0 (0%)</p>
+      <p class="progress-summary" id="progressSummary" style="font-weight:600;color:var(--accent);margin:0.5rem 0"></p>
+      <p class="progress-file" id="progressFile"></p>
+      <p class="progress-eta" id="progressEta"></p>
+      <p class="progress-with-text" id="progressWithText"></p>
+      <div class="progress-actions">
+        <button id="progressMinimizeBtn" class="btn btn-ghost">تصغير — الاستمرار في الخلفية</button>
+        <button id="progressCancelBtn" class="btn btn-ghost">إلغاء المعالجة</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer"></div>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

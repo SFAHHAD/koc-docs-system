@@ -1,0 +1,11 @@
+__pycache__
+*.pyc
+.git
+.venv
+venv
+*.db
+data/
+documents/
+*.md
+env.example
+.env

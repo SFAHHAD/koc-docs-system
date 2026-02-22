@@ -1,0 +1,11 @@
+# حماية المفاتيح السرية - لا ترفع إلى Git
+config.yaml
+.env
+START_GOOGLE_VISION.bat
+data/
+user_settings.json
+*.db
+*.log
+__pycache__/
+*.pyc
+koc_docs_backup_*.db

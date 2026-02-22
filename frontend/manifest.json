@@ -1,0 +1,11 @@
+{
+  "name": "KOC Union - نظام الوثائق",
+  "short_name": "KOC Docs",
+  "description": "نظام إدارة وثائق اتحاد KOC — AI · ML · بحث ذكي",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "orientation": "portrait-primary",
+  "scope": "/"
+}

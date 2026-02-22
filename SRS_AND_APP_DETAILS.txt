@@ -1,0 +1,350 @@
+================================================================================
+  KOC UNION DOCUMENTS SYSTEM — SRS & APP DETAILS
+  نظام إدارة وثائق اتحاد KOC الذكي
+================================================================================
+Version: 1.0
+Date: 2025-02-12
+================================================================================
+
+================================================================================
+PART 1: SOFTWARE REQUIREMENTS SPECIFICATION (SRS)
+================================================================================
+
+1. INTRODUCTION
+--------------------------------------------------------------------------------
+
+1.1 Purpose
+-----------
+This SRS defines the functional and non-functional requirements for the KOC Union 
+Documents System — an intelligent, AI-powered document management solution for 
+the Kuwait Oil Company Union. The system enables automated import, analysis, 
+linking, and search of PDF documents with Arabic-language support.
+
+1.2 Scope
+---------
+- Local deployment on a single workstation
+- Processes PDFs from a configured folder
+- Extracts text and metadata, applies AI analysis
+- Web-based interface (RTL Arabic)
+- Primary language: Arabic (98%+)
+
+IN SCOPE:
+- PDF import and text extraction (OCR for scanned documents)
+- AI-based document analysis (subject, summary, classification)
+- Content-based document linking (references, topics, sequence)
+- Full-text and semantic search
+- Subject taxonomy management
+- Export to CSV, Word, Excel
+- Backup and restore
+- PWA support
+
+OUT OF SCOPE:
+- Multi-user authentication
+- Cloud deployment
+- Real-time collaboration
+
+1.3 Definitions
+---------------
+KOC    = Kuwait Oil Company
+AI     = Artificial Intelligence
+OCR    = Optical Character Recognition
+FTS    = Full-Text Search
+PWA    = Progressive Web Application
+TF-IDF = Term Frequency–Inverse Document Frequency
+
+
+2. PRODUCT FUNCTIONS (SUMMARY)
+--------------------------------------------------------------------------------
+
+| Function           | Description                                              |
+|--------------------|----------------------------------------------------------|
+| Document Import    | Scan PDF folder, extract text, store in DB               |
+| AI Analysis        | Subject, details, doc type (memo/meeting/report)         |
+| Content Linking    | Links from references, shared topics, date sequence      |
+| Search             | Full-text and semantic (OR-expanded) search              |
+| Subject Taxonomy   | Categorize by subjects; filter by subject                |
+| Similar Documents  | Find similar via links + ML content similarity           |
+| Sequence Graph     | Visualize document links; order by date/content          |
+| AI Chat            | Q&A over corpus (Arabic output)                          |
+| Export             | CSV, Word, Excel, unified text                           |
+| Backup/Restore     | Database backup and restore                              |
+
+
+3. FUNCTIONAL REQUIREMENTS (SELECTED)
+--------------------------------------------------------------------------------
+
+Document Management:
+- FR-DM-01: Import PDF from configurable folder
+- FR-DM-02: Extract text: pdfplumber → PyMuPDF → Tesseract → EasyOCR
+- FR-DM-03: Extract metadata (subject, date, details) from content
+- FR-DM-04: Document types: memo, meeting, report
+- FR-DM-05: Document number from content (primary) or filename (fallback)
+
+AI Analysis:
+- FR-AI-01: AI analysis when pattern extraction insufficient
+- FR-AI-02: Support Gemini API (AI)
+- FR-AI-03: AI outputs in Arabic
+- FR-AI-04: Extract 2–7 topics per document
+- FR-AI-05: Corpus summary in Arabic
+- FR-AI-06: AI chat over corpus
+
+Document Linking:
+- FR-LK-01: Link from referenced document numbers in text
+- FR-LK-02: Link documents sharing same subject/topic
+- FR-LK-03: Sequence links by document date (content-based)
+- FR-LK-04: NO reliance on filename for linking
+
+Search & Filter:
+- FR-SR-01: Full-text search over documents and items
+- FR-SR-02: Semantic search (OR expansion)
+- FR-SR-03: Filter by doc type, subject text, subject taxonomy
+
+Export & Backup:
+- FR-EX-01: Export to CSV
+- FR-EX-02: Export to Word (.docx)
+- FR-EX-03: Export to Excel (.xlsx)
+- FR-BK-01: Create database backups on demand
+- FR-BK-02: List backups and allow restore
+
+
+4. NON-FUNCTIONAL REQUIREMENTS
+--------------------------------------------------------------------------------
+
+Performance:
+- NFR-PF-01: Search returns within 2 seconds (< 500 docs)
+- NFR-PF-02: Collection processing reports progress and ETA
+- NFR-PF-03: UI remains responsive during background processing
+
+Usability:
+- NFR-US-01: Intuitive for Arabic-speaking users
+- NFR-US-02: Error messages in Arabic
+- NFR-US-03: Esc closes modals
+
+Security:
+- NFR-SC-01: Server binds to localhost by default
+- NFR-SC-02: API keys NOT exposed in client
+
+
+5. DATA ENTITIES
+--------------------------------------------------------------------------------
+
+documents         : id, filename, doc_number, doc_type, subject, details, 
+                    date_added, document_date
+document_content  : document_id, extracted_text, tables_json
+document_items    : id, document_id, item_index, subject, doc_type, 
+                    document_date, details, extracted_text
+document_links    : id, source_id, target_id, link_type, notes
+subjects          : id, name, parent_id
+document_subjects : document_id, subject_id
+action_log        : action, details, entity_type, entity_id, created_at
+
+Link types: references | topic | sequence | related
+
+
+================================================================================
+PART 2: APP DETAILS
+================================================================================
+
+6. ARCHITECTURE
+--------------------------------------------------------------------------------
+
+Design Principles:
+- Content-based linking (from content, not filenames)
+- Extraction layers: pdfplumber → PyMuPDF → Tesseract → EasyOCR
+- Metadata from content only
+- Layered AI (AI when pattern extraction insufficient)
+
+Components:
+| Module              | Role                                                |
+|---------------------|-----------------------------------------------------|
+| api.py              | FastAPI backend, REST API, static files             |
+| config.py           | Paths, AI config, PDF folder                        |
+| database.py         | SQLite + FTS5, schema, indexes                      |
+| pdf_extractor.py    | PDF text, tables, metadata, referenced doc numbers  |
+| ai_service.py       | Gemini analysis, subject extraction                 |
+| collection_processor| Full corpus processing, content-based linking       |
+| auto_processor.py   | Import pipeline, AI analysis, auto-links            |
+| ml_service.py       | TF-IDF, clustering, similar documents               |
+
+
+7. TECH STACK
+--------------------------------------------------------------------------------
+
+Backend:   Python 3.9+, FastAPI, Uvicorn
+Database:  SQLite (WAL mode), FTS5
+Frontend:  Vanilla JS, HTML, CSS (RTL Arabic)
+AI:        Gemini API
+OCR:       EasyOCR (primary), Tesseract (fallback)
+ML:        scikit-learn (TF-IDF, clustering)
+
+Python Packages:
+- fastapi, uvicorn
+- pdfplumber, PyMuPDF
+- pytesseract, Pillow, easyocr
+- numpy, scikit-learn
+- pydantic, pyyaml, jinja2
+- python-docx, openpyxl
+
+
+8. CONFIGURATION (config.yaml)
+--------------------------------------------------------------------------------
+
+| Key                  | Type   | Description                          |
+|----------------------|--------|--------------------------------------|
+| pdf_folder           | string | Path to PDF folder                   |
+| gemini_api_key       | string | Gemini API key (from UI or GEMINI_API_KEY) |
+| http_proxy           | string | Proxy for HTTP (optional)            |
+| https_proxy          | string | Proxy for HTTPS (optional)           |
+| ocr_dpi              | int    | OCR resolution (300 recommended)     |
+| scanned_only         | bool   | true = all PDFs are scanned, OCR     |
+| auto_import_on_startup| bool  | Auto-import on start                 |
+| auto_ai_analysis     | bool   | Use AI for analysis                  |
+| host                 | string | Server host (127.0.0.1)              |
+| port                 | int    | Server port (8765)                   |
+
+
+9. REST API ENDPOINTS
+--------------------------------------------------------------------------------
+
+Documents:
+  GET    /api/documents           List (search, filters)
+  GET    /api/documents/{id}      Detail
+  GET    /api/documents/{id}/pdf  Serve PDF
+  POST   /api/documents/{id}      Update
+  POST   /api/documents/{id}/rescan  Re-analyze
+  GET    /api/documents/{id}/similar  Similar docs
+  GET    /api/documents/{id}/subjects
+  POST   /api/documents/{id}/subjects/{sid}
+  DELETE /api/documents/{id}/subjects/{sid}
+
+Items:
+  GET    /api/items               List (same filters as documents)
+
+Subjects & Links:
+  GET    /api/subjects            List with doc_count
+  POST   /api/subjects            Create
+  GET    /api/links               List links
+  POST   /api/links               Create link
+  DELETE /api/links/{id}          Delete link
+
+Graph & Timeline:
+  GET    /api/graph               Link graph data
+  GET    /api/timeline            Documents by date
+
+Collection Processing:
+  POST   /api/collection/process  Full collection processing
+  GET    /api/collection/progress Processing progress
+  GET    /api/collection/result   Processing result
+  GET    /api/collection/export/text  Export unified text
+
+AI & Suggestions:
+  POST   /api/chat                AI chat
+  GET    /api/corpus/summary      Corpus summary (Arabic)
+  POST   /api/suggestions/topics  AI topic link suggestions
+  POST   /api/suggestions/apply   Apply suggestions
+
+ML:
+  GET    /api/ml/clusters         Topic clusters
+
+Export & Backup:
+  GET    /api/export/documents    Export CSV
+  GET    /api/export/word         Export Word
+  GET    /api/export/excel        Export Excel
+  POST   /api/backup              Create backup
+  GET    /api/backup/list         List backups
+  POST   /api/backup/restore      Restore backup
+
+System:
+  GET    /api/stats               Dashboard statistics
+  GET    /api/status              AI status, pdf_folder
+  GET    /api/settings            User settings
+  POST   /api/settings            Update settings
+  GET    /api/action-log          Action log
+  GET    /api/health              Health check
+  GET    /api/ai-test             Test AI connection
+
+
+10. UI TABS / VIEWS
+--------------------------------------------------------------------------------
+
+- Dashboard: KPIs, recent docs, corpus summary
+- AI Chat: Q&A over corpus (Arabic)
+- Documents: Table/card view, search, filters
+- Clusters: ML topic clustering
+- Suggestions: AI topic link suggestions
+- Graph: Link graph (sequence, references)
+- Timeline: Documents by date
+
+
+11. DATA FLOW
+--------------------------------------------------------------------------------
+
+PDFs → extract_pdf_content() → text + tables
+  → extract_metadata_from_text() → subject, date, details
+  → extract_referenced_doc_numbers() → doc refs for linking
+  → AI (if needed) → refined subject/details
+  → DB (documents, document_content, document_links, subjects)
+
+
+12. OCR LAYERS
+--------------------------------------------------------------------------------
+
+- Scanned PDFs: scanned_only=true → OCR directly (EasyOCR first, Tesseract fallback)
+- Normal PDFs: pdfplumber → PyMuPDF → OCR if text < 30 chars
+- First run: EasyOCR loads models (5–20 min); pre-loaded before processing
+- DPI: configurable (300 recommended for quality)
+
+
+13. FOLDER STRUCTURE
+--------------------------------------------------------------------------------
+
+KOC/
+├── documents/           # ملفات PDF
+│   └── *.pdf
+└── koc-docs-system/
+    ├── api.py
+    ├── config.py
+    ├── config.yaml
+    ├── database.py
+    ├── pdf_extractor.py
+    ├── ai_service.py
+    ├── collection_processor.py
+    ├── auto_processor.py
+    ├── ml_service.py
+    ├── config.py
+    ├── logger.py
+    ├── requirements.txt
+    ├── START.bat
+    ├── data/
+    │   ├── koc_docs.db
+    │   └── koc_docs.log
+    └── frontend/
+        ├── index.html
+        └── assets/
+            ├── styles.css
+            └── app.js
+
+
+14. QUICK START
+--------------------------------------------------------------------------------
+
+1. Install:  pip install -r requirements.txt
+2. OCR:     pip install easyocr  (for scanned PDFs)
+3. Gemini: مفتاح من الإعدادات أو GEMINI_API_KEY (for AI)
+4. Run:     python -m uvicorn api:app --host 127.0.0.1 --port 8765
+5. Open:    http://127.0.0.1:8765
+
+
+15. GLOSSARY (Arabic)
+--------------------------------------------------------------------------------
+
+مذكرة         = Memo
+اجتماع        = Meeting
+تقرير         = Report
+موضوع         = Subject
+تسلسل         = Sequence
+معالجة المجموعة = Collection processing
+
+================================================================================
+End of Document
+================================================================================

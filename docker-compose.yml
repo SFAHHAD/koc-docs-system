@@ -1,0 +1,17 @@
+version: "3.8"
+services:
+  koc-docs:
+    build: .
+    ports:
+      - "8765:8765"
+    volumes:
+      - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro
+      # Mount PDF folder - change path as needed
+      - ./documents:/app/documents:ro
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8765
+      # اختياري: مفتاح Gemini (أو أضفه من الواجهة)
+      # - GEMINI_API_KEY=
+    restart: unless-stopped
